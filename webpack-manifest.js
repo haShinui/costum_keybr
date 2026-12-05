@@ -1,5 +1,11 @@
-import { basename, extname, join } from "node:path";
+import { posix, win32 } from "node:path";
 import webpack from "webpack";
+
+// The manifest contains URL paths, not file system paths,
+// so they must use forward slashes on Windows too.
+const { extname, join } = posix;
+// Source file names may use either separator, win32 handles both.
+const { basename } = win32;
 
 const {
   Compilation,
