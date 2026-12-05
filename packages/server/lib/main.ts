@@ -36,6 +36,9 @@ if (cluster.isPrimary) {
       service.start({
         app: container.get(Application, kMain),
         port: Env.getPort("SERVER_PORT", 3000),
+        // Only accept connections from this computer by default.
+        // Set SERVER_HOST=0.0.0.0 to allow other devices.
+        host: Env.getString("SERVER_HOST", "127.0.0.1"),
       });
       break;
     case "ws":
@@ -43,6 +46,9 @@ if (cluster.isPrimary) {
       service.start({
         app: container.get(Application, kGame),
         port: Env.getPort("SERVER_PORT_WS", 3001),
+        // Only accept connections from this computer by default.
+        // Set SERVER_HOST=0.0.0.0 to allow other devices.
+        host: Env.getString("SERVER_HOST", "127.0.0.1"),
       });
       container.get(Game).start();
       break;

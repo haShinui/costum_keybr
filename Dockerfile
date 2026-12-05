@@ -12,6 +12,9 @@ RUN npm ci
 # Compile monorepo and build bundle
 RUN npm run compile && npm run build
 
+# Accept connections from outside the container
+ENV SERVER_HOST=0.0.0.0
+
 # Expose the application's default port
 EXPOSE 3000
 
