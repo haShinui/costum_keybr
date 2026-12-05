@@ -13,8 +13,13 @@ import { GuidedLesson } from "./guided.ts";
 import { LessonKey } from "./key.ts";
 import { lessonProps } from "./settings.ts";
 
+// These tests expect letters in the frequency order.
+function baseSettings() {
+  return new Settings().set(lessonProps.guided.keyboardOrder, false);
+}
+
 test("provide key set", () => {
-  const settings = new Settings();
+  const settings = baseSettings();
   const keyboard = loadKeyboard(Layout.EN_US);
   const model = new FakePhoneticModel(["uno", "due", "tre"]);
   const lesson = new GuidedLesson(settings, keyboard, model, []);
@@ -151,7 +156,7 @@ test("provide key set", () => {
 });
 
 describe("generate text from a broken phonetic model", () => {
-  const settings = new Settings();
+  const settings = baseSettings();
   const keyboard = loadKeyboard(Layout.EN_US);
 
   it("should generate from empty words", () => {
@@ -196,7 +201,7 @@ describe("generate text from a broken phonetic model", () => {
 });
 
 test("generate text with pseudo words", () => {
-  const settings = new Settings().set(lessonProps.guided.naturalWords, false);
+  const settings = baseSettings().set(lessonProps.guided.naturalWords, false);
   const keyboard = loadKeyboard(Layout.EN_US);
   const model = new FakePhoneticModel(["uno", "due", "tre"]);
   const lesson = new GuidedLesson(settings, keyboard, model, []);
@@ -220,7 +225,7 @@ test("generate text with pseudo words", () => {
 });
 
 test("generate text with natural words", () => {
-  const settings = new Settings().set(lessonProps.guided.naturalWords, true);
+  const settings = baseSettings().set(lessonProps.guided.naturalWords, true);
   const keyboard = loadKeyboard(Layout.EN_US);
   const model = new FakePhoneticModel(["uno", "due", "tre"]);
   const lesson = new GuidedLesson(settings, keyboard, model, [
@@ -264,7 +269,7 @@ describe("unlock keys", () => {
   const keyboard = loadKeyboard(Layout.EN_US);
   const model = new FakePhoneticModel();
 
-  function recoverOff(settings = new Settings()) {
+  function recoverOff(settings = baseSettings()) {
     settings = settings
       .set(lessonProps.guided.accuracyFirst, false)
       .set(lessonProps.guided.recoverKeys, false);
@@ -273,7 +278,7 @@ describe("unlock keys", () => {
     return { settings, lesson };
   }
 
-  function recoverOn(settings = new Settings()) {
+  function recoverOn(settings = baseSettings()) {
     settings = settings
       .set(lessonProps.guided.accuracyFirst, false)
       .set(lessonProps.guided.recoverKeys, true);
@@ -641,7 +646,7 @@ describe("unlock keys", () => {
     describe("initial state", () => {
       it("recover off", () => {
         const { settings, lesson } = recoverOff(
-          new Settings().set(lessonProps.guided.alphabetSize, 1),
+          baseSettings().set(lessonProps.guided.alphabetSize, 1),
         );
 
         equal(
@@ -667,7 +672,7 @@ describe("unlock keys", () => {
 
       it("recover on", () => {
         const { settings, lesson } = recoverOn(
-          new Settings().set(lessonProps.guided.alphabetSize, 1),
+          baseSettings().set(lessonProps.guided.alphabetSize, 1),
         );
 
         equal(
@@ -705,7 +710,7 @@ describe("unlock keys by accuracy", () => {
 
   const keyboard = loadKeyboard(Layout.EN_US);
   const model = new FakePhoneticModel();
-  const settings = new Settings()
+  const settings = baseSettings()
     .set(lessonProps.guided.accuracyFirst, true)
     .set(lessonProps.guided.recoverKeys, true)
     .set(lessonProps.targetAccuracy, 95);

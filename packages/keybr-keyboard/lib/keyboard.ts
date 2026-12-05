@@ -120,13 +120,9 @@ export class Keyboard {
         (zones == null || shape?.inAnyZone(zones))
       ) {
         list.push(combo.codePoint);
-        switch (shape?.row) {
-          case "home":
-            weights.set(combo.codePoint, 1);
-            break;
-          case "top":
-            weights.set(combo.codePoint, 2);
-            break;
+        const weight = keyWeight(combo.id, shape);
+        if (weight != null) {
+          weights.set(combo.codePoint, weight);
         }
       }
     }
@@ -154,6 +150,47 @@ export class Keyboard {
   getExampleLetters(): CodePoint[] {
     const codePoints = this.getCodePoints();
     return getExampleLetters(this.layout.language).filter(codePoints.has);
+  }
+}
+
+/**
+ * The inner index finger columns, which need a sideways stretch.
+ * Key ids are physical positions, so this works for any layout.
+ */
+const innerColumnKeys: ReadonlySet<KeyId> = new Set([
+  "KeyT",
+  "KeyG",
+  "KeyB",
+  "KeyY",
+  "KeyH",
+  "KeyN",
+]);
+
+/**
+ * Returns how hard a key is to reach, lower is easier. Letters are
+ * introduced in this order when sorting by keyboard keys:
+ *
+ * 1. home row and thumb keys,
+ * 2. top row and the inner home row column,
+ * 3. bottom row and the inner top row column.
+ */
+function keyWeight(id: KeyId, shape: KeyShape | null): number | null {
+  if (shape == null) {
+    return null;
+  }
+  if (shape.finger === "thumb") {
+    return 1;
+  }
+  const inner = innerColumnKeys.has(id);
+  switch (shape.row) {
+    case "home":
+      return inner ? 2 : 1;
+    case "top":
+      return inner ? 3 : 2;
+    case "bottom":
+      return 3;
+    default:
+      return null;
   }
 }
 
