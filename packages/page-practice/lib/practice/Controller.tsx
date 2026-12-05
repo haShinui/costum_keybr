@@ -15,6 +15,7 @@ import {
   type LastLesson,
   LessonState,
   makeLastLesson,
+  PauseTracker,
   type Progress,
 } from "./state/index.ts";
 
@@ -28,6 +29,7 @@ export const Controller = memo(function Controller({
   const {
     state,
     handleResetLesson,
+    handlePauseLesson,
     handleSkipLesson,
     handleKeyDown,
     handleKeyUp,
@@ -38,9 +40,10 @@ export const Controller = memo(function Controller({
     ["Ctrl+ArrowRight"]: handleSkipLesson,
     ["Escape"]: handleResetLesson,
   });
-  useWindowEvent("focus", handleResetLesson);
-  useWindowEvent("blur", handleResetLesson);
-  useDocumentEvent("visibilitychange", handleResetLesson);
+  // Leaving the window pauses the lesson instead of restarting it,
+  // typing again continues where you left off.
+  useWindowEvent("blur", handlePauseLesson);
+  useDocumentEvent("visibilitychange", handlePauseLesson);
   return (
     <Presenter
       state={state}
@@ -79,13 +82,20 @@ function useLessonState(
     state.lastLesson = lastLessonRef.current;
     setLines(state.lines);
     setDepressedKeys(state.depressedKeys);
+    const pauseTracker = new PauseTracker();
     const handleResetLesson = () => {
+      pauseTracker.reset();
       state.resetLesson();
       setLines(state.lines);
       setDepressedKeys((state.depressedKeys = []));
       timeout.cancel();
     };
+    const handlePauseLesson = () => {
+      pauseTracker.pause();
+      setDepressedKeys((state.depressedKeys = []));
+    };
     const handleSkipLesson = () => {
+      pauseTracker.reset();
       state.skipLesson();
       setLines(state.lines);
       setDepressedKeys((state.depressedKeys = []));
@@ -108,16 +118,16 @@ function useLessonState(
         },
         onInput: (event) => {
           state.lastLesson = null;
-          const feedback = state.onInput(event);
+          const feedback = state.onInput(pauseTracker.adjust(event));
           setLines(state.lines);
           playSounds(feedback);
-          timeout.schedule(handleResetLesson, 10000);
         },
       },
     );
     return {
       state,
       handleResetLesson,
+      handlePauseLesson,
       handleSkipLesson,
       handleKeyDown: onKeyDown,
       handleKeyUp: onKeyUp,

@@ -52,6 +52,19 @@ function getNextView(view: View): View {
   }
 }
 
+function isEditable(element: Element | null): boolean {
+  if (element == null) {
+    return false;
+  }
+  const tag = element.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    (element as HTMLElement).isContentEditable
+  );
+}
+
 const propView = enumProp("prefs.practice.view", View, View.Normal);
 
 export class Presenter extends PureComponent<Props, State> {
@@ -64,12 +77,17 @@ export class Presenter extends PureComponent<Props, State> {
   };
 
   override componentDidMount() {
+    document.addEventListener("keydown", this.handleDocumentKeyDown, true);
     if (this.props.state.settings.isNew) {
       this.setState({
         view: View.Normal,
         tour: true,
       });
     }
+  }
+
+  override componentWillUnmount() {
+    document.removeEventListener("keydown", this.handleDocumentKeyDown, true);
   }
 
   override render() {
@@ -217,26 +235,36 @@ export class Presenter extends PureComponent<Props, State> {
     }
   };
 
+  // Losing focus only pauses the lesson, see Controller.
   handleFocus = () => {
-    this.setState(
-      {
-        focus: true,
-      },
-      () => {
-        this.props.onResetLesson();
-      },
-    );
+    this.setState({
+      focus: true,
+    });
   };
 
   handleBlur = () => {
-    this.setState(
-      {
-        focus: false,
-      },
-      () => {
-        this.props.onResetLesson();
-      },
-    );
+    this.setState({
+      focus: false,
+    });
+  };
+
+  // When the text area lost focus, typing a key gives it back,
+  // so the lesson continues right away.
+  handleDocumentKeyDown = (ev: KeyboardEvent) => {
+    if (
+      this.state.focus ||
+      this.state.tour ||
+      ev.ctrlKey ||
+      ev.metaKey ||
+      ev.altKey ||
+      ev.key === "Escape" ||
+      ev.key === "Tab" ||
+      ev.key === "Enter" ||
+      isEditable(document.activeElement)
+    ) {
+      return;
+    }
+    this.focusRef.current?.focus();
   };
 
   handleChangeView = () => {
