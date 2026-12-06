@@ -13,9 +13,12 @@ import { GuidedLesson } from "./guided.ts";
 import { LessonKey } from "./key.ts";
 import { lessonProps, UnlockGoal } from "./settings.ts";
 
-// These tests expect letters in the frequency order.
+// These tests expect letters in the frequency order
+// and the original speed-based progression.
 function baseSettings() {
-  return new Settings().set(lessonProps.guided.keyboardOrder, false);
+  return new Settings()
+    .set(lessonProps.guided.keyboardOrder, false)
+    .set(lessonProps.guided.unlockGoal, UnlockGoal.Speed);
 }
 
 test("provide key set", () => {

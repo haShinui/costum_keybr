@@ -10,6 +10,7 @@ import { Lesson } from "./lesson.ts";
 import { lessonProps, UnlockGoal } from "./settings.ts";
 import { Target } from "./target.ts";
 import { generateFragment } from "./text/fragment.ts";
+import { weakLetterWords } from "./text/weak.ts";
 import {
   mangledWords,
   phoneticWords,
@@ -124,6 +125,16 @@ export class GuidedLesson extends Lesson {
       .findIncludedKeys()
       .filter((key) => primaryOf(key) < 1)
       .sort((a, b) => primaryOf(a) - primaryOf(b));
+    if (weakestKeys.length === 0 && unlockGoal !== UnlockGoal.Speed) {
+      // All keys passed the unlock goal at some point, but some of them
+      // may be inaccurate now. Practice the least accurate one.
+      weakestKeys = lessonKeys
+        .findIncludedKeys()
+        .filter((key) => (key.accuracyConfidence ?? 1) < 1)
+        .sort(
+          (a, b) => (a.accuracyConfidence ?? 1) - (b.accuracyConfidence ?? 1),
+        );
+    }
     if (weakestKeys.length === 0 && unlockGoal === UnlockGoal.Accuracy) {
       // All keys are accurate enough, now work on the secondary goal, speed.
       weakestKeys = lessonKeys
@@ -143,7 +154,10 @@ export class GuidedLesson extends Lesson {
       lessonKeys.findIncludedKeys(),
       lessonKeys.findFocusedKey(),
     );
-    const wordGenerator = this.#makeWordGenerator(filter, rng);
+    const wordGenerator = weakLetterWords(
+      this.#makeWordGenerator(filter, rng),
+      this.#letterWeakness(lessonKeys),
+    );
     const words = mangledWords(
       uniqueWords(wordGenerator),
       this.model.language,
@@ -157,6 +171,33 @@ export class GuidedLesson extends Lesson {
     return generateFragment(this.settings, words, {
       repeatWords: this.settings.get(lessonProps.repeatWords),
     });
+  }
+
+  /**
+   * In the accuracy modes returns how inaccurate each included letter is,
+   * so that lessons use more words with the least accurate letters.
+   */
+  #letterWeakness(lessonKeys: LessonKeys): Map<number, number> {
+    const weakness = new Map<number, number>();
+    if (this.settings.get(lessonProps.guided.unlockGoal) === UnlockGoal.Speed) {
+      return weakness;
+    }
+    const keys = lessonKeys.findIncludedKeys();
+    const values = keys.map((key) => {
+      const confidence = key.accuracyConfidence ?? key.bestAccuracyConfidence;
+      // Letters without enough data yet count as somewhat weak.
+      return confidence == null ? 0.1 : Math.max(0, 1 - confidence);
+    });
+    // Only the difference between letters matters. If all letters are
+    // equally weak, do not prefer any words.
+    const min = Math.min(...values);
+    keys.forEach((key, index) => {
+      const value = values[index] - min;
+      if (value > 0) {
+        weakness.set(key.letter.codePoint, value);
+      }
+    });
+    return weakness;
   }
 
   #getLetters() {
