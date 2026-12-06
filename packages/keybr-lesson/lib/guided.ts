@@ -7,7 +7,7 @@ import { type Settings } from "@keybr/settings";
 import { Dictionary, filterWordList } from "./dictionary.ts";
 import { LessonKey, LessonKeys } from "./key.ts";
 import { Lesson } from "./lesson.ts";
-import { lessonProps } from "./settings.ts";
+import { lessonProps, UnlockGoal } from "./settings.ts";
 import { Target } from "./target.ts";
 import { generateFragment } from "./text/fragment.ts";
 import {
@@ -41,7 +41,7 @@ export class GuidedLesson extends Lesson {
   override update(keyStatsMap: KeyStatsMap) {
     const alphabetSize = this.settings.get(lessonProps.guided.alphabetSize);
     const recoverKeys = this.settings.get(lessonProps.guided.recoverKeys);
-    const accuracyFirst = this.settings.get(lessonProps.guided.accuracyFirst);
+    const unlockGoal = this.settings.get(lessonProps.guided.unlockGoal);
 
     const letters = this.#getLetters();
 
@@ -55,22 +55,38 @@ export class GuidedLesson extends Lesson {
       letters.map((letter) => LessonKey.from(keyStatsMap.get(letter), target)),
     );
 
-    // The primary goal decides when a new key is unlocked.
-    // In the accuracy-first mode it is the target accuracy,
-    // otherwise it is the target speed.
+    // The unlock goal decides when a new key is unlocked:
+    // the target accuracy, the target speed, or both of them.
+    // A value greater than or equal to one means the goal is met.
+    const accuracyOf = (key: LessonKey): number => {
+      return recoverKeys
+        ? (key.accuracyConfidence ?? 0)
+        : (key.bestAccuracyConfidence ?? 0);
+    };
+    const speedOf = (key: LessonKey): number => {
+      return recoverKeys ? (key.confidence ?? 0) : (key.bestConfidence ?? 0);
+    };
     const primaryOf = (key: LessonKey): number => {
-      if (accuracyFirst) {
-        return recoverKeys
-          ? (key.accuracyConfidence ?? 0)
-          : (key.bestAccuracyConfidence ?? 0);
-      } else {
-        return recoverKeys ? (key.confidence ?? 0) : (key.bestConfidence ?? 0);
+      switch (unlockGoal) {
+        case UnlockGoal.Speed:
+          return speedOf(key);
+        case UnlockGoal.Both:
+          return Math.min(accuracyOf(key), speedOf(key));
+        default:
+          return accuracyOf(key);
       }
     };
     const bestPrimaryOf = (key: LessonKey): number => {
-      return accuracyFirst
-        ? (key.bestAccuracyConfidence ?? 0)
-        : (key.bestConfidence ?? 0);
+      const bestAccuracy = key.bestAccuracyConfidence ?? 0;
+      const bestSpeed = key.bestConfidence ?? 0;
+      switch (unlockGoal) {
+        case UnlockGoal.Speed:
+          return bestSpeed;
+        case UnlockGoal.Both:
+          return Math.min(bestAccuracy, bestSpeed);
+        default:
+          return bestAccuracy;
+      }
     };
 
     for (const lessonKey of lessonKeys) {
@@ -96,7 +112,7 @@ export class GuidedLesson extends Lesson {
 
       if (includedKeys.every((key) => primaryOf(key) >= 1)) {
         // Include a new key only when all the previous keys
-        // meet the primary goal (accuracy or speed).
+        // meet the unlock goal.
         lessonKeys.include(lessonKey.letter);
         continue;
       }
@@ -108,11 +124,8 @@ export class GuidedLesson extends Lesson {
       .findIncludedKeys()
       .filter((key) => primaryOf(key) < 1)
       .sort((a, b) => primaryOf(a) - primaryOf(b));
-    if (weakestKeys.length === 0 && accuracyFirst) {
+    if (weakestKeys.length === 0 && unlockGoal === UnlockGoal.Accuracy) {
       // All keys are accurate enough, now work on the secondary goal, speed.
-      const speedOf = (key: LessonKey): number => {
-        return recoverKeys ? (key.confidence ?? 0) : (key.bestConfidence ?? 0);
-      };
       weakestKeys = lessonKeys
         .findIncludedKeys()
         .filter((key) => speedOf(key) < 1)

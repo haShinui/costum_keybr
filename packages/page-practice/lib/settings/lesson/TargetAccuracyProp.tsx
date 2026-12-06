@@ -72,7 +72,7 @@ export function TargetAccuracyProp(): ReactNode {
         <Description>
           <FormattedMessage
             id="settings.targetAccuracy.description"
-            defaultMessage="In the accuracy-first mode a new letter is unlocked only when your letters reach the target accuracy. Accuracy is measured per letter over the last ten lessons and needs at least twenty key presses. Once every unlocked letter is accurate enough, lessons focus on your slowest letter to work on the target speed as a secondary goal."
+            defaultMessage="Accuracy is measured per letter over the last ten lessons and needs at least twenty key presses of that letter."
           />
         </Description>
       </Explainer>

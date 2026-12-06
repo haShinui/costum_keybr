@@ -11,7 +11,7 @@ import {
 } from "./fakes.ts";
 import { GuidedLesson } from "./guided.ts";
 import { LessonKey } from "./key.ts";
-import { lessonProps } from "./settings.ts";
+import { lessonProps, UnlockGoal } from "./settings.ts";
 
 // These tests expect letters in the frequency order.
 function baseSettings() {
@@ -271,7 +271,7 @@ describe("unlock keys", () => {
 
   function recoverOff(settings = baseSettings()) {
     settings = settings
-      .set(lessonProps.guided.accuracyFirst, false)
+      .set(lessonProps.guided.unlockGoal, UnlockGoal.Speed)
       .set(lessonProps.guided.recoverKeys, false);
 
     const lesson = new GuidedLesson(settings, keyboard, model, []);
@@ -280,7 +280,7 @@ describe("unlock keys", () => {
 
   function recoverOn(settings = baseSettings()) {
     settings = settings
-      .set(lessonProps.guided.accuracyFirst, false)
+      .set(lessonProps.guided.unlockGoal, UnlockGoal.Speed)
       .set(lessonProps.guided.recoverKeys, true);
     const lesson = new GuidedLesson(settings, keyboard, model, []);
     return { settings, lesson };
@@ -711,7 +711,7 @@ describe("unlock keys by accuracy", () => {
   const keyboard = loadKeyboard(Layout.EN_US);
   const model = new FakePhoneticModel();
   const settings = baseSettings()
-    .set(lessonProps.guided.accuracyFirst, true)
+    .set(lessonProps.guided.unlockGoal, UnlockGoal.Accuracy)
     .set(lessonProps.guided.recoverKeys, true)
     .set(lessonProps.targetAccuracy, 95);
 
@@ -772,6 +772,63 @@ describe("unlock keys by accuracy", () => {
         ),
       ),
       "ABC[D]EFG",
+    );
+  });
+});
+
+describe("unlock keys by accuracy and speed", () => {
+  const letter1 = FakePhoneticModel.letter1;
+  const letter2 = FakePhoneticModel.letter2;
+  const letter3 = FakePhoneticModel.letter3;
+  const letter4 = FakePhoneticModel.letter4;
+  const letter5 = FakePhoneticModel.letter5;
+  const letter6 = FakePhoneticModel.letter6;
+  const letter7 = FakePhoneticModel.letter7;
+
+  const keyboard = loadKeyboard(Layout.EN_US);
+  const model = new FakePhoneticModel();
+  const settings = baseSettings()
+    .set(lessonProps.guided.unlockGoal, UnlockGoal.Both)
+    .set(lessonProps.guided.recoverKeys, true)
+    .set(lessonProps.targetAccuracy, 95);
+
+  it("does not unlock when a key is accurate but slow", () => {
+    const lesson = new GuidedLesson(settings, keyboard, model, []);
+    equal(
+      printLessonKeys(
+        lesson.update(
+          fakeKeyStatsMapWithAccuracy(settings, [
+            [letter1, 0.99, 1.5],
+            [letter2, 0.99, 1.5],
+            [letter3, 0.99, 1.5],
+            [letter4, 0.99, 0.5], // Accurate but slow.
+            [letter5, 0.99, 1.5],
+            [letter6, 0.99, 1.5],
+            [letter7, null, null],
+          ]),
+        ),
+      ),
+      "ABC[D]EF",
+    );
+  });
+
+  it("unlocks when all keys are accurate and fast", () => {
+    const lesson = new GuidedLesson(settings, keyboard, model, []);
+    equal(
+      printLessonKeys(
+        lesson.update(
+          fakeKeyStatsMapWithAccuracy(settings, [
+            [letter1, 0.99, 1.5],
+            [letter2, 0.99, 1.5],
+            [letter3, 0.99, 1.5],
+            [letter4, 0.99, 1.5],
+            [letter5, 0.99, 1.5],
+            [letter6, 0.99, 1.5],
+            [letter7, null, null],
+          ]),
+        ),
+      ),
+      "ABCDEF[G]",
     );
   });
 });

@@ -2,7 +2,6 @@ import { type GuidedLesson } from "@keybr/lesson";
 import { Description, Explainer, FieldSet } from "@keybr/widget";
 import { type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { AccuracyFirstProp } from "./AccuracyFirstProp.tsx";
 import { AlphabetSizeProp } from "./AlphabetSizeProp.tsx";
 import { KeyboardOrderProp } from "./KeyboardOrderProp.tsx";
 import { LessonLengthProp } from "./LessonLengthProp.tsx";
@@ -12,6 +11,7 @@ import { RepeatWordsProp } from "./RepeatWordsProp.tsx";
 import { TargetAccuracyProp } from "./TargetAccuracyProp.tsx";
 import { TargetSpeedProp } from "./TargetSpeedProp.tsx";
 import { TextManglingProp } from "./TextManglingProp.tsx";
+import { UnlockGoalProp } from "./UnlockGoalProp.tsx";
 
 export function GuidedLessonSettings({
   lesson,
@@ -35,7 +35,7 @@ export function GuidedLessonSettings({
           defaultMessage: "Lesson options",
         })}
       >
-        <AccuracyFirstProp />
+        <UnlockGoalProp />
         <TargetAccuracyProp />
         <TargetSpeedProp />
         <RecoverKeysProp />

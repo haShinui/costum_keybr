@@ -2,12 +2,23 @@ import { Syntax } from "@keybr/code";
 import { Book } from "@keybr/content";
 import {
   booleanProp,
+  enumProp,
   flagsProp,
   itemProp,
   numberProp,
   stringProp,
 } from "@keybr/settings";
 import { LessonType } from "./lessontype.ts";
+
+/** Which goal the letters must reach before a new letter is unlocked. */
+export enum UnlockGoal {
+  /** Target accuracy, the target speed is a secondary goal. */
+  Accuracy = 1,
+  /** Target speed, like the original keybr. */
+  Speed = 2,
+  /** Both the target accuracy and the target speed. */
+  Both = 3,
+}
 
 export const lessonProps = {
   type: itemProp("lesson.type", LessonType.ALL, LessonType.GUIDED),
@@ -20,12 +31,12 @@ export const lessonProps = {
       max: 1,
     }),
     recoverKeys: booleanProp("lesson.guided.recoverKeys", false),
-    /**
-     * When enabled (default), a new key is unlocked once the included keys
-     * reach the target accuracy, and the target speed becomes a secondary
-     * goal. When disabled, the original speed-based progression is used.
-     */
-    accuracyFirst: booleanProp("lesson.guided.accuracyFirst", true),
+    /** Which goal unlocks the next letter, see UnlockGoal. */
+    unlockGoal: enumProp(
+      "lesson.guided.unlockGoal",
+      UnlockGoal,
+      UnlockGoal.Accuracy,
+    ),
   } as const,
   wordList: {
     wordListSize: numberProp("lesson.wordList.wordListSize", 1000, {
